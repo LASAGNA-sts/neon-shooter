@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
-<title>Neon Dodge — Blaster v7-dev startfix2-dev startfix2a (laser • chain • magnet • shop scroll fix)</title>
+<title>Neon Dodge — Blaster v7-dev consolidated startfix2-dev startfix2a (laser • chain • magnet • shop scroll fix)</title>
 <style>
   :root {
     --bg1: #0a0f1e;
@@ -126,11 +126,15 @@
       <div style="font-weight:800;">Process Monitor</div>
       <div style="display:flex; gap:6px;">
         <button id="traceClear" class="chip" style="padding:6px 10px;">Clear</button>
+        <button id="traceCopy" class="chip" style="padding:6px 10px;">📋 Copy</button>
+        <button id="traceSave" class="chip" style="padding:6px 10px;">💾 Save .txt</button>
+        <button id="traceRawBtn" class="chip" style="padding:6px 10px;">📝 Show Raw</button>
         <button id="traceHide" class="chip" style="padding:6px 10px;">Hide</button>
         <button id="traceStart" class="chip" style="padding:6px 10px;">▶ Force Start</button>
       </div>
     </div>
     <pre id="traceLog" style="white-space:pre-wrap; margin:0; font:12px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;"></pre>
+    <textarea id="traceRaw" readonly style="display:none; margin-top:8px; width:100%; height:160px; border-radius:8px; background:#0b1130; color:#cfe6ff; border:1px solid rgba(255,255,255,.18); padding:8px; font:12px/1.35 ui-monospace, Menlo, Consolas;"></textarea>
   </div>
 
   <div id="errBanner" style="position:absolute; left:12px; bottom:12px; right:12px; z-index:9999; display:none;
@@ -234,7 +238,7 @@
 
   <div id="help" role="dialog" aria-modal="true">
     <div class="card">
-      <div class="title">Neon Dodge — Blaster v7-dev startfix2-dev startfix2</div>
+      <div class="title">Neon Dodge — Blaster v7-dev consolidated startfix2-dev startfix2</div>
       <p class="subtitle">Bugfix + new toys: <b>Laser Beam</b> (hold to sweep), <b>Chain Lightning</b> (stackable bounces + range), and <b>Orb Magnet</b> (stackable pickup pull). All other upgrades remain uncapped.</p>
       <ul>
         <li><span class="kbd">A</span>/<span class="kbd">D</span> or <span class="kbd">◀</span>/<span class="kbd">▶</span> to move</li>
@@ -271,14 +275,17 @@
 </div>
 
 
-<script>
+<script>try{window.__pendingStart=false;window.start=function(){window.__pendingStart=true;};window.forceStart=window.start;}catch(_e){};
+
 (function(){
   const logEl = () => document.getElementById('traceLog');
   function log(msg){ try{ const el=logEl(); if (el){ const t = (new Date()).toLocaleTimeString(); el.textContent += `[${t}] ${msg}
 `; el.scrollTop = el.scrollHeight; } }catch(e){} }
   window.__trace = (msg)=> log(msg);
-  window.addEventListener('error', (e)=>{ log('ERROR: ' + (e.message||e.error||'unknown') + ' @ ' + (e.filename||'') + ':' + (e.lineno||'')); });
-  window.addEventListener('unhandledrejection', (e)=>{ log('REJECTION: ' + (e.reason && e.reason.message ? e.reason.message : e.reason)); });
+  window.addEventListener('error', function(e){try{var b=document.getElementById('errBanner');var t=document.getElementById('errText');if(b&&t){b.style.display='block';t.textContent=(e.message||e.error||'unknown')+' @ '+(e.filename||'')+':' + (e.lineno||'');}}catch(_){} });
+});
+  window.addEventListener('unhandledrejection', function(e){try{var b=document.getElementById('errBanner');var t=document.getElementById('errText');if(b&&t){b.style.display='block';t.textContent=String(e.reason && e.reason.message ? e.reason.message : e.reason);}}catch(_){} });
+});
   document.addEventListener('DOMContentLoaded', ()=>{ log('DOMContentLoaded'); });
   window.addEventListener('load', ()=>{ log('window.load'); });
   window.addEventListener('focus', ()=>{ log('window.focus'); });
@@ -288,9 +295,14 @@
   window.setInterval(()=>{ log('tick heartbeat'); }, 3000);
   window.addEventListener('DOMContentLoaded', ()=>{
     const s=document.getElementById('traceStart'), c=document.getElementById('traceClear'), h=document.getElementById('traceHide');
+    const cp=document.getElementById('traceCopy'), sv=document.getElementById('traceSave'), rb=document.getElementById('traceRawBtn');
+    const raw=document.getElementById('traceRaw');
     if (s) s.onclick = ()=>{ try{ (window.start||window.forceStart||(()=>{}))(); log('Force Start clicked'); }catch(err){ log('Force Start error: '+err); } };
-    if (c) c.onclick = ()=>{ const el=logEl(); if (el) el.textContent=''; };
+    if (c) c.onclick = ()=>{ const el=logEl(); if (el) el.textContent=''; __buf.length=0; if(raw) raw.value=''; };
     if (h) h.onclick = ()=>{ const p=document.getElementById('tracePanel'); if (p) p.style.display='none'; };
+    if (rb) rb.onclick = ()=>{ if(!raw) return; raw.style.display = (raw.style.display==='none')?'block':'none'; if(raw.style.display==='block'){ raw.value = __buf.join('\n'); raw.focus(); raw.select(); } };
+    if (cp) cp.onclick = async ()=>{ try{ await navigator.clipboard.writeText(__buf.join('\n')); log('Copied trace to clipboard'); }catch(e){ log('Clipboard failed: '+e); if(raw){ raw.style.display='block'; raw.value=__buf.join('\n'); raw.focus(); raw.select(); } } };
+    if (sv) sv.onclick = ()=>{ try{ const blob=new Blob([__buf.join('\n')],{type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); const ts=new Date().toISOString().replace(/[:.]/g,'-'); a.download='neon-trace-'+ts+'.txt'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 100); log('Saved trace file'); }catch(e){ log('Save failed: '+e); } };
   });
 })();
 </script>
@@ -1714,6 +1726,30 @@ try{
 }catch(_e){}
 
 window.addEventListener('load', ()=>{ setTimeout(()=>{ if(!window.__startedOnce){ window.__autoStarted = true; try{ start(); }catch(_e){} } }, 500); }, { once:true });
+
+try{ if (typeof start==='function'){ window.start=start; window.forceStart=start; if(window.__pendingStart){ window.__pendingStart=false; start(); } } }catch(_e){}
 })();</script>
 </body>
 </html>
+
+<script>
+(function(){
+  function safeTrace(msg){ try{ if (window.__trace) window.__trace(msg); }catch(_){} }
+  function safeStart(src){
+    try{
+      (window.start||window.forceStart||function(){throw new Error('start undefined');})();
+      safeTrace('start ok via '+src);
+    }catch(err){
+      console.error(err);
+      safeTrace('START ERROR('+src+'): ' + (err && err.message ? err.message : String(err)));
+    }
+  }
+  document.addEventListener('click', function(){ if(!window.__startedOnce2){ window.__startedOnce2=true; safeStart('click2'); } }, {once:true, capture:true});
+  document.addEventListener('keydown', function(e){
+    if((e.key==='Enter'||e.key===' '||e.code==='Space') && !window.__startedKey2){ window.__startedKey2=true; safeStart('key2'); }
+    if(e.altKey && (e.key==='s'||e.key==='S')){ safeStart('AltS2'); }
+  });
+  window.addEventListener('load', function(){ if(window.__pendingStart){ safeStart('pending'); } setTimeout(function(){ if(!window.__loopSeen){ safeStart('timeout'); } }, 800); }, {once:true});
+  try{ var ts=document.getElementById('traceStart'); if(ts) ts.addEventListener('click', function(){ safeStart('traceBtn2'); }); }catch(_){}
+})();
+</script>
